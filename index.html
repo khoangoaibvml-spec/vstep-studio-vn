@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>VSTEP Atelier — Ôn Thi VSTEP B2–C1 Tinh Gọn, Chuẩn Định Dạng 729/QĐ-BGDĐT</title>
-  <meta name="description" content="Ứng dụng ôn luyện chứng chỉ tiếng Anh VSTEP Bậc 4–5 (B2–C1) sang trọng, dễ hiểu, bám sát 100% cấu trúc đề thi Bộ GD&ĐT: Nghe 35 câu, Đọc 40 câu, Viết B2/C1, Nói Mind-map & Tính điểm chuẩn." />
+  <title>VSTEP Atelier — Bộ 10 Đề Luyện Thi VSTEP B2–C1 &amp; 100 Bậc Từ Vựng Chuẩn 729/QĐ-BGDĐT</title>
+  <meta name="description" content="Ứng dụng ôn thi VSTEP Bậc 4–5 (B2–C1) sang trọng, dễ hiểu, bám sát đề cương 729/QĐ-BGDĐT: 5 đề B2 + 5 đề C1 đủ 4 kỹ năng, 100 cụm từ vựng phân 10 nhóm chủ đề &amp; Máy tính điểm chuẩn." />
   <meta name="theme-color" content="#114B3E" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="favicon.png" />
@@ -30,11 +30,12 @@
 
       <nav class="desktop-nav" id="desktop-nav" aria-label="Điều hướng chính">
         <button type="button" class="nav-item active" id="dnav-roadmap" data-tab="roadmap">Lộ trình</button>
-        <button type="button" class="nav-item" id="dnav-listening" data-tab="listening">Nghe (35)</button>
-        <button type="button" class="nav-item" id="dnav-reading" data-tab="reading">Đọc (40)</button>
-        <button type="button" class="nav-item" id="dnav-writing" data-tab="writing">Viết B2–C1</button>
-        <button type="button" class="nav-item" id="dnav-speaking" data-tab="speaking">Nói 3 Phần</button>
-        <button type="button" class="nav-item" id="dnav-vocab" data-tab="vocab">Bậc từ vựng</button>
+        <button type="button" class="nav-item" id="dnav-exams" data-tab="exams">Bộ 10 Đề</button>
+        <button type="button" class="nav-item" id="dnav-listening" data-tab="listening">Nghe</button>
+        <button type="button" class="nav-item" id="dnav-reading" data-tab="reading">Đọc</button>
+        <button type="button" class="nav-item" id="dnav-writing" data-tab="writing">Viết</button>
+        <button type="button" class="nav-item" id="dnav-speaking" data-tab="speaking">Nói</button>
+        <button type="button" class="nav-item" id="dnav-vocab" data-tab="vocab">100 Từ vựng</button>
         <button type="button" class="nav-item" id="dnav-score" data-tab="score">Tính điểm</button>
       </nav>
 
@@ -53,7 +54,11 @@
   <nav class="mobile-nav" id="mobile-nav" aria-label="Điều hướng di động">
     <button type="button" class="m-nav-btn active" id="mnav-roadmap" data-tab="roadmap">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-      <span>Lộ trình</span>
+      <span>Chính</span>
+    </button>
+    <button type="button" class="m-nav-btn" id="mnav-exams" data-tab="exams">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      <span>10 Đề</span>
     </button>
     <button type="button" class="m-nav-btn" id="mnav-listening" data-tab="listening">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
@@ -73,7 +78,7 @@
     </button>
     <button type="button" class="m-nav-btn" id="mnav-vocab" data-tab="vocab">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-      <span>Từ vựng</span>
+      <span>100 Từ</span>
     </button>
     <button type="button" class="m-nav-btn" id="mnav-score" data-tab="score">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="10" y2="10"/><line x1="14" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="10" y2="14"/><line x1="14" y1="14" x2="16" y2="14"/><line x1="8" y1="18" x2="16" y2="18"/></svg>
@@ -82,10 +87,15 @@
   </nav>
 
   <script src="data-vocab.js"></script>
+  <script src="data-vocab-ext.js"></script>
   <script src="data-listening.js"></script>
   <script src="data-reading.js"></script>
   <script src="data-writing.js"></script>
   <script src="data-speaking.js"></script>
+  <script src="data-exams-b2-1.js"></script>
+  <script src="data-exams-b2-2.js"></script>
+  <script src="data-exams-c1-1.js"></script>
+  <script src="data-exams-c1-2.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

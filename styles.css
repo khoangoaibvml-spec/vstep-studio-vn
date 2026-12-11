@@ -385,7 +385,7 @@ p {
   border-top: 1px solid var(--line-subtle);
   padding-bottom: env(safe-area-inset-bottom, 0px);
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
 }
 
 @media (min-width: 940px) {
@@ -398,14 +398,14 @@ p {
   border: 0;
   background: transparent;
   height: var(--mobile-nav-h);
-  padding: 6px 2px;
+  padding: 6px 1px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 3px;
   color: var(--ink-3);
-  font-size: 0.66rem;
+  font-size: 0.62rem;
   font-weight: 500;
   transition: color var(--dur-fast) var(--ease-out);
   min-width: 0;
@@ -419,8 +419,8 @@ p {
 }
 
 .m-nav-btn svg {
-  width: 19px;
-  height: 19px;
+  width: 18px;
+  height: 18px;
 }
 
 .m-nav-btn.active {
@@ -1346,3 +1346,209 @@ mark.ev-mark.highlighted {
 .faint { color: var(--ink-3); }
 .small { font-size: 0.84rem; }
 .xs { font-size: 0.76rem; }
+
+/* ==========================================================================
+   Practice Exam Suite (5 B2 + 5 C1 Full 4-Skill Sets)
+   ========================================================================== */
+
+.level-banner-tabs {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+@media (min-width: 680px) {
+  .level-banner-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.level-tab-card {
+  text-align: left;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--line-subtle);
+  border-radius: var(--radius-md);
+  padding: 16px 20px;
+  box-shadow: var(--shadow-xs), var(--specular);
+  transition: all var(--dur-fast) var(--ease-out);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.level-tab-card:hover {
+  border-color: var(--line-strong);
+  transform: translateY(-1px);
+}
+
+.level-tab-card.active-b2 {
+  border-color: var(--emerald);
+  background: var(--emerald-soft);
+}
+
+.level-tab-card.active-c1 {
+  border-color: var(--brass);
+  background: var(--brass-soft);
+}
+
+.exam-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-sm), var(--specular);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-4);
+  transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.exam-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-md);
+}
+
+.exam-skill-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.skill-mini-pill {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--bg-subtle);
+  color: var(--ink-2);
+  border: 1px solid var(--line-subtle);
+}
+
+.skill-mini-pill.done {
+  background: var(--ok-soft);
+  color: var(--ok);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.exam-scoreboard {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 760px) {
+  .exam-scoreboard {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.score-tile {
+  background: var(--bg-surface);
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  text-align: center;
+}
+
+.score-tile.total-tile {
+  border-color: var(--emerald);
+  background: var(--emerald-soft);
+}
+
+.score-tile.total-tile.is-c1 {
+  border-color: var(--brass);
+  background: var(--brass-soft);
+}
+
+.score-tile-val {
+  font-family: var(--font-mono);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--ink-1);
+}
+
+.score-tile-lbl {
+  font-size: 0.72rem;
+  color: var(--ink-2);
+  margin-top: 2px;
+}
+
+/* ==========================================================================
+   10-Topic Vocabulary Directory & Grouped Category Headers
+   ========================================================================== */
+
+.topic-dir-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 720px) {
+  .topic-dir-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.topic-dir-card {
+  text-align: left;
+  background: var(--bg-surface);
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-sm);
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  transition: all var(--dur-fast) var(--ease-out);
+  box-shadow: var(--shadow-xs);
+}
+
+.topic-dir-card:hover {
+  border-color: var(--line-strong);
+  background: var(--bg-subtle);
+}
+
+.topic-dir-card.active {
+  border-color: var(--emerald);
+  background: var(--emerald-soft);
+}
+
+.topic-dir-title {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink-1);
+  line-height: 1.3;
+}
+
+.topic-dir-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.72rem;
+  color: var(--ink-3);
+}
+
+.topic-group-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+  border-bottom: 1.5px solid var(--line-strong);
+  margin-bottom: var(--space-4);
+}
+
+.topic-group-index {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--brass-ink);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+

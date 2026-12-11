@@ -23,7 +23,8 @@
     book: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
     pen: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>',
     layers: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
-    calc: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="10" y2="10"/><line x1="14" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="10" y2="14"/><line x1="14" y1="14" x2="16" y2="14"/><line x1="8" y1="18" x2="16" y2="18"/></svg>'
+    calc: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="10" y2="10"/><line x1="14" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="10" y2="14"/><line x1="14" y1="14" x2="16" y2="14"/><line x1="8" y1="18" x2="16" y2="18"/></svg>',
+    exam: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>'
   };
 
   function loadPersisted() {
@@ -43,7 +44,7 @@
     target: saved.target || 'B2', // 'B2' or 'C1'
     tab: 'roadmap',
 
-    // Listening state
+    // Listening state (Full 35-Q Bank)
     lPartId: 'part1',
     lRecIdx: 0,
     lAnswers: saved.lAnswers || {},     // { [qNum]: optionIndex }
@@ -53,7 +54,7 @@
     playingRecId: null,
     playingLineIdx: -1,
 
-    // Reading state
+    // Reading state (Full 40-Q Bank)
     rPassIdx: 0,
     rAnswers: saved.rAnswers || {},     // { [qId]: optionIndex }
     rChecked: saved.rChecked || {},     // { [passId]: true }
@@ -80,9 +81,25 @@
     sAudioUrl: null,
     sMicMsg: '',
 
-    // Vocab state
+    // 10 Practice Exams Suite (5 B2 + 5 C1)
+    exLevel: saved.target || 'B2',      // 'B2' or 'C1'
+    exActiveId: null,                   // null = list overview | 'b2-01'..'c1-05'
+    exSkill: 'listening',               // 'listening' | 'reading' | 'writing' | 'speaking' | 'summary'
+    exWTask: 'task2',                   // 'task1' | 'task2'
+    exSPart: 'part2',                   // 'part1' | 'part2' | 'part3'
+    exLAns: saved.exLAns || {},         // { [examId_qNum]: optionIdx }
+    exLChk: saved.exLChk || {},         // { [examId]: true }
+    exLScript: {},                      // { [recId]: true }
+    exRAns: saved.exRAns || {},         // { [qId]: optionIdx }
+    exRChk: saved.exRChk || {},         // { [examId]: true }
+    exActiveEv: null,
+    exWDraft: saved.exWDraft || {},     // { [examId_task]: text }
+    exSelf: saved.exSelf || {},         // { [examId]: { w1, w2, sp } }
+
+    // Vocab state (100 items • 10 topics)
     vMode: 'ladder',                    // 'ladder' | 'flashcard' | 'quiz'
     vTopic: 'ALL',
+    vGrouped: true,                     // group by 10 topics when viewing ALL
     vFilter: 'all',                     // 'all' | 'unmastered' | 'mastered'
     vSearch: '',
     vMastered: saved.vMastered || [],   // array of vocab IDs
@@ -121,6 +138,12 @@
         rChecked: state.rChecked,
         wDrafts: state.wDrafts,
         wChecks: state.wChecks,
+        exLAns: state.exLAns,
+        exLChk: state.exLChk,
+        exRAns: state.exRAns,
+        exRChk: state.exRChk,
+        exWDraft: state.exWDraft,
+        exSelf: state.exSelf,
         vMastered: state.vMastered,
         calc: state.calc
       }));
@@ -205,7 +228,7 @@
         window.speechSynthesis.cancel();
       } catch (_) {}
     }
-    if (!skipRender && state.tab === 'listening') {
+    if (!skipRender && (state.tab === 'listening' || state.tab === 'exams')) {
       updateListeningHighlightUI();
     }
   }
@@ -214,7 +237,7 @@
     if (!window.speechSynthesis) return null;
     const voices = window.speechSynthesis.getVoices().filter(v => /^en(-|_)/i.test(v.lang));
     if (!voices.length) return null;
-    const isFemale = /woman|librarian|guide|officer/i.test(speakerLabel || '');
+    const isFemale = /woman|librarian|guide|officer|nurse|receptionist|curator/i.test(speakerLabel || '');
     const femaleHint = voices.find(v => /female|samantha|victoria|karen|zira|libby|sonia|aria|jenny/i.test(v.name));
     const maleHint = voices.find(v => /male|daniel|alex|david|guy|ryan|christopher|george|arthur/i.test(v.name));
     if (isFemale && femaleHint) return femaleHint;
@@ -267,7 +290,6 @@
         if (speechCancelled) return;
         idx += 1;
         if (startIdx !== undefined) {
-          // Single clicked line mode finishes cleanly after 1 line
           state.playingRecId = null;
           state.playingLineIdx = -1;
           updateListeningHighlightUI();
@@ -287,6 +309,11 @@
   }
 
   function updateListeningHighlightUI() {
+    document.querySelectorAll('[data-play-rec]').forEach(btn => {
+      const recId = btn.getAttribute('data-play-rec');
+      const isPlaying = state.playingRecId === recId;
+      btn.innerHTML = isPlaying ? (ICONS.stop + ' Dừng phát audio') : (ICONS.volume + ' Phát bài nghe');
+    });
     const playBtn = document.getElementById('listen-play-btn');
     if (playBtn) {
       const recId = playBtn.getAttribute('data-rec');
@@ -295,7 +322,9 @@
     }
     document.querySelectorAll('.script-line').forEach(el => {
       const lIdx = Number(el.getAttribute('data-line-idx'));
-      el.classList.toggle('speaking', state.playingRecId !== null && lIdx === state.playingLineIdx);
+      const ownerRec = el.getAttribute('data-rec-id');
+      const recMatch = !ownerRec || ownerRec === state.playingRecId;
+      el.classList.toggle('speaking', state.playingRecId !== null && recMatch && lIdx === state.playingLineIdx);
     });
   }
 
@@ -389,13 +418,86 @@
     return { answered, correct, total, score10: roundVstepHalf((correct / total) * 10) };
   }
 
+  function getAllExams() {
+    return (window.VSTEP_EXAMS_B2 || []).concat(window.VSTEP_EXAMS_C1 || []);
+  }
+
+  function getExamsByLevel(lvl) {
+    return lvl === 'C1' ? (window.VSTEP_EXAMS_C1 || []) : (window.VSTEP_EXAMS_B2 || []);
+  }
+
+  function getExamById(id) {
+    return getAllExams().find(e => e.id === id) || null;
+  }
+
+  function getExamSelfDefault(exam) {
+    const defVal = exam.level === 'C1' ? 8.5 : 6.5;
+    const savedSelf = state.exSelf[exam.id] || {};
+    return {
+      w1: savedSelf.w1 !== undefined ? Number(savedSelf.w1) : defVal,
+      w2: savedSelf.w2 !== undefined ? Number(savedSelf.w2) : defVal,
+      sp: savedSelf.sp !== undefined ? Number(savedSelf.sp) : defVal,
+      touched: !!savedSelf.touched
+    };
+  }
+
+  function getExamScoreBundle(exam) {
+    const lQs = exam.listening.flatMap(p => p.recordings.flatMap(r => r.questions));
+    let lAns = 0;
+    let lCor = 0;
+    lQs.forEach(q => {
+      const k = exam.id + '_q' + q.qNum;
+      if (state.exLAns[k] !== undefined) {
+        lAns += 1;
+        if (state.exLAns[k] === q.answer) lCor += 1;
+      }
+    });
+    const lScore = roundVstepHalf((lCor / lQs.length) * 10);
+
+    const rQs = exam.reading.questions;
+    let rAns = 0;
+    let rCor = 0;
+    rQs.forEach(q => {
+      if (state.exRAns[q.id] !== undefined) {
+        rAns += 1;
+        if (state.exRAns[q.id] === q.answer) rCor += 1;
+      }
+    });
+    const rScore = roundVstepHalf((rCor / rQs.length) * 10);
+
+    const self = getExamSelfDefault(exam);
+    const wRaw = (self.w1 + self.w2 * 2) / 3;
+    const wScore = roundVstepHalf(wRaw);
+    const sScore = roundVstepHalf(self.sp);
+
+    const avgRaw = (lScore + rScore + wScore + sScore) / 4;
+    const overall = roundVstepHalf(avgRaw);
+
+    const w1Len = countWordsSimple(state.exWDraft[exam.id + '_task1'] || '');
+    const w2Len = countWordsSimple(state.exWDraft[exam.id + '_task2'] || '');
+    const started = lAns > 0 || rAns > 0 || w1Len > 5 || w2Len > 5 || self.touched;
+
+    return {
+      lAns, lCor, lTot: lQs.length, lScore,
+      rAns, rCor, rTot: rQs.length, rScore,
+      self, wRaw, wScore, sScore,
+      avgRaw, overall,
+      w1Len, w2Len, started
+    };
+  }
+
+  function getStartedExamsCount() {
+    return getAllExams().filter(ex => getExamScoreBundle(ex).started).length;
+  }
+
   /* ========================================================================
      VIEW 1: ROADMAP & 3-STEP METHODOLOGY (Lộ trình)
      ======================================================================== */
   function renderRoadmap() {
     const lStat = getListeningStats();
     const rStat = getReadingStats();
-    const draftCount = Object.values(state.wDrafts).filter(t => (t || '').trim().length > 20).length;
+    const startedExams = getStartedExamsCount();
+    const totalExams = getAllExams().length;
     const isC1 = state.target === 'C1';
 
     const blueprintTitle = isC1
@@ -414,12 +516,12 @@
               <span class="kicker">Phòng luyện thi học thuật chuẩn Quyết định 729/QĐ-BGDĐT</span>
               <h1 class="hero-title">Chinh phục VSTEP B2–C1 bằng phương pháp bậc thang tinh gọn</h1>
               <p class="hero-desc">
-                Không học vẹt văn mẫu rập khuôn, không ngập trong tài liệu rối rắm. VSTEP Atelier chắt lọc đúng cấu trúc đề thi máy tính Bộ GD&amp;ĐT: <strong>35 câu Nghe 3 phần</strong>, <strong>40 câu Đọc tô sáng dẫn chứng</strong>, <strong>Viết đối chiếu B2 ↔ C1</strong>, <strong>Nói sơ đồ Mind-map có ghi âm</strong> và <strong>40 bậc thang nâng cấp từ vựng</strong>.
+                Không học vẹt văn mẫu rập khuôn, không ngập trong tài liệu rối rắm. VSTEP Atelier chắt lọc trọn vẹn theo đề cương Bộ GD&amp;ĐT: <strong>Bộ 10 Đề Luyện Tập đủ 4 kỹ năng (5 đề B2 + 5 đề C1)</strong>, <strong>100 bậc thang từ vựng phân 10 nhóm chủ đề</strong>, cùng các phòng luyện chuyên sâu Nghe – Đọc – Viết – Nói.
               </p>
               <div class="row-wrap">
-                <button type="button" class="btn btn-primary" data-go="reading">${ICONS.book} Làm đề Đọc 40 câu</button>
-                <button type="button" class="btn btn-secondary" data-go="writing">${ICONS.pen} Phòng Viết B2–C1</button>
-                <button type="button" class="btn btn-secondary" data-go="speaking">${ICONS.mic} Mô phỏng Nói máy tính</button>
+                <button type="button" class="btn btn-primary" data-go-exam-lvl="${state.target}">${ICONS.exam} Vào 5 Đề chuẩn ${state.target}</button>
+                <button type="button" class="btn btn-secondary" data-go="vocab">${ICONS.layers} 100 Cụm từ (10 chủ đề)</button>
+                <button type="button" class="btn btn-secondary" data-go="reading">${ICONS.book} Đề Đọc 40 câu</button>
               </div>
             </div>
 
@@ -439,20 +541,20 @@
 
               <div class="metric-row">
                 <div class="metric-box">
-                  <div class="metric-val">${lStat.answered}<span class="faint" style="font-size:0.86rem">/35</span></div>
-                  <div class="metric-lbl">Câu Nghe đã làm</div>
-                </div>
-                <div class="metric-box">
-                  <div class="metric-val">${rStat.answered}<span class="faint" style="font-size:0.86rem">/40</span></div>
-                  <div class="metric-lbl">Câu Đọc đã làm</div>
+                  <div class="metric-val">${startedExams}<span class="faint" style="font-size:0.86rem">/${totalExams}</span></div>
+                  <div class="metric-lbl">Bộ đề B2–C1 đã luyện</div>
                 </div>
                 <div class="metric-box">
                   <div class="metric-val">${state.vMastered.length}<span class="faint" style="font-size:0.86rem">/${window.VSTEP_VOCAB.length}</span></div>
-                  <div class="metric-lbl">Cụm B2–C1 đã thuộc</div>
+                  <div class="metric-lbl">Cụm từ đã thuộc</div>
                 </div>
                 <div class="metric-box">
-                  <div class="metric-val">${draftCount}</div>
-                  <div class="metric-lbl">Bài Viết đang lưu</div>
+                  <div class="metric-val">${lStat.answered}<span class="faint" style="font-size:0.86rem">/35</span></div>
+                  <div class="metric-lbl">Ngân hàng Nghe gốc</div>
+                </div>
+                <div class="metric-box">
+                  <div class="metric-val">${rStat.answered}<span class="faint" style="font-size:0.86rem">/40</span></div>
+                  <div class="metric-lbl">Ngân hàng Đọc gốc</div>
                 </div>
               </div>
             </div>
@@ -471,32 +573,74 @@
             <div class="method-step">
               <div class="method-num">BƯỚC 02 • BẬC THANG B1 → B2 → C1</div>
               <h3 style="font-size:1rem;margin-bottom:6px">Nâng cấp trực quan trên cùng một ý</h3>
-              <p class="small muted">Mọi đề Viết, Nói và Từ vựng đều đặt song song bản <strong>B2 chuẩn mực, dễ viết</strong> với bản <strong>C1 học thuật sắc sảo</strong>, chỉ rõ đúng 3 chi tiết giúp giám khảo cộng điểm.</p>
+              <p class="small muted">100 cụm từ phân <strong>10 nhóm chủ đề</strong> cùng bài mẫu đối chiếu song song <strong>B2 (7.5)</strong> và <strong>C1 (9.0+)</strong>, chỉ rõ đúng 3 chi tiết giúp giám khảo cộng điểm.</p>
             </div>
             <div class="method-step">
-              <div class="method-num">BƯỚC 03 • DẪN CHỨNG &amp; GIẢI BẪY</div>
-              <h3 style="font-size:1rem;margin-bottom:6px">Tô sáng chính xác câu chứa đáp án</h3>
-              <p class="small muted">Không chỉ báo Đúng/Sai: mỗi câu Nghe – Đọc chỉ rõ cách đề VSTEP giăng bẫy thông tin đầu câu (Part 1) hoặc paraphrase từ vựng học thuật (Passage 3–4).</p>
+              <div class="method-num">BƯỚC 03 • THI THỬ THEO BẬC B2 &amp; C1</div>
+              <h3 style="font-size:1rem;margin-bottom:6px">Luyện đủ 5 đề B2 &amp; 5 đề C1 sát đề cương</h3>
+              <p class="small muted">Mỗi đề thi thử tích hợp đủ 4 kỹ năng (Nghe 3 phần, Đọc tô sáng dẫn chứng, Viết T1+T2, Nói Mind-map) và bảng tổng hợp điểm chuẩn 729.</p>
             </div>
           </div>
         </div>
 
         <div class="stack-3">
           <div class="row-between">
-            <h2 class="serif" style="font-size:1.4rem">4 Phòng Thi Kỹ Năng &amp; Công Cụ Bứt Phá</h2>
+            <h2 class="serif" style="font-size:1.4rem">Bộ Đề Thi Thử &amp; Phòng Luyện Chuyên Sâu</h2>
             <span class="small muted">Tự động lưu tiến độ trên thiết bị</span>
           </div>
 
           <div class="grid-3">
+            <button type="button" class="skill-card" data-go-exam-lvl="B2">
+              <div class="stack-3">
+                <div class="row-between">
+                  <span class="skill-icon">${ICONS.exam}</span>
+                  <span class="badge badge-b2">5 Đề B2 • 4 Kỹ năng</span>
+                </div>
+                <div>
+                  <h3 style="font-size:1.08rem;margin-bottom:4px">Bộ 5 Đề Chuẩn B2 (B2-01 → B2-05)</h3>
+                  <p class="small muted">Chinh phục chắc chắn Bậc 4 (6.0–8.0) với 5 bộ đề đầy đủ Nghe 3 phần, Đọc dẫn chứng, Viết T1+T2 và Nói Mind-map.</p>
+                </div>
+              </div>
+              <span class="small" style="color:var(--emerald-ink);font-weight:600">Mở 5 Đề B2 →</span>
+            </button>
+
+            <button type="button" class="skill-card" data-go-exam-lvl="C1">
+              <div class="stack-3">
+                <div class="row-between">
+                  <span class="skill-icon" style="background:var(--brass-soft);color:var(--brass-ink)">${ICONS.exam}</span>
+                  <span class="badge badge-c1">5 Đề C1 • 4 Kỹ năng</span>
+                </div>
+                <div>
+                  <h3 style="font-size:1.08rem;margin-bottom:4px">Bộ 5 Đề Chuẩn C1 (C1-01 → C1-05)</h3>
+                  <p class="small muted">Luyện phân hóa Bậc 5 (8.5–10.0) với bài giảng chuyên sâu, câu hỏi suy luận &amp; chèn câu [A–D], luận phản biện đa tầng.</p>
+                </div>
+              </div>
+              <span class="small" style="color:var(--brass-ink);font-weight:600">Mở 5 Đề C1 →</span>
+            </button>
+
+            <button type="button" class="skill-card" data-go="vocab">
+              <div class="stack-3">
+                <div class="row-between">
+                  <span class="skill-icon">${ICONS.layers}</span>
+                  <span class="badge badge-c1">100 Cụm • 10 Chủ đề</span>
+                </div>
+                <div>
+                  <h3 style="font-size:1.08rem;margin-bottom:4px">100 Bậc Thang Từ Vựng B1→B2→C1</h3>
+                  <p class="small muted">Phân loại khoa học thành 10 nhóm chủ đề thi thật, tìm kiếm tức thì, thẻ lật 3D và trắc nghiệm nâng bậc theo từng chủ đề.</p>
+                </div>
+              </div>
+              <span class="small" style="color:var(--emerald-ink);font-weight:600">Khám phá 100 cụm từ →</span>
+            </button>
+
             <button type="button" class="skill-card" data-go="listening">
               <div class="stack-3">
                 <div class="row-between">
                   <span class="skill-icon">${ICONS.headphones}</span>
-                  <span class="badge badge-b2">35 câu • ~40 phút</span>
+                  <span class="badge badge-b2">Đề Nghe 35 câu gốc</span>
                 </div>
                 <div>
-                  <h3 style="font-size:1.08rem;margin-bottom:4px">1. Phòng Luyện Nghe 3 Phần</h3>
-                  <p class="small muted">Đủ 8 thông báo ngắn (Part 1), 3 hội thoại phân vai Nam/Nữ (Part 2) và 3 bài giảng đại học phân hóa C1 (Part 3).</p>
+                  <h3 style="font-size:1.08rem;margin-bottom:4px">Phòng Luyện Nghe Chuyên Sâu</h3>
+                  <p class="small muted">Trọn bộ đề chuẩn 35 câu (8 Part 1, 12 Part 2, 15 Part 3) kèm audio đa giọng, transcript song ngữ và phân tích bẫy.</p>
                 </div>
               </div>
               <span class="small" style="color:var(--emerald-ink);font-weight:600">Vào luyện Nghe →</span>
@@ -506,11 +650,11 @@
               <div class="stack-3">
                 <div class="row-between">
                   <span class="skill-icon">${ICONS.book}</span>
-                  <span class="badge badge-b2">40 câu • 60 phút</span>
+                  <span class="badge badge-b2">Đề Đọc 40 câu gốc</span>
                 </div>
                 <div>
-                  <h3 style="font-size:1.08rem;margin-bottom:4px">2. Phòng Luyện Đọc Học Thuật</h3>
-                  <p class="small muted">4 bài đọc ~2.000 từ đủ dạng Vocab, Reference, EXCEPT, Inference &amp; Chèn câu [A][B][C][D], bấm 1 chạm tô sáng dẫn chứng.</p>
+                  <h3 style="font-size:1.08rem;margin-bottom:4px">Phòng Luyện Đọc 4 Passages</h3>
+                  <p class="small muted">4 bài đọc ~2.000 từ liên tiếp chuẩn 60 phút, bấm 1 chạm tô sáng chính xác câu chứa đáp án trong văn bản.</p>
                 </div>
               </div>
               <span class="small" style="color:var(--emerald-ink);font-weight:600">Vào luyện Đọc →</span>
@@ -520,60 +664,611 @@
               <div class="stack-3">
                 <div class="row-between">
                   <span class="skill-icon">${ICONS.pen}</span>
-                  <span class="badge badge-c1">Task 1 + Task 2 • 60 phút</span>
+                  <span class="badge badge-neutral">So sánh B2 ↔ C1</span>
                 </div>
                 <div>
-                  <h3 style="font-size:1.08rem;margin-bottom:4px">3. Phòng Luyện Viết B2 ↔ C1</h3>
-                  <p class="small muted">4 mẫu Thư trang trọng/thân mật &amp; 4 dạng Luận trọng tâm, so sánh bài mẫu 7.5 vs 9.0 kèm bộ đếm từ &amp; chấm rubric tự động.</p>
+                  <h3 style="font-size:1.08rem;margin-bottom:4px">Xưởng Viết &amp; Nói Đối Chiếu</h3>
+                  <p class="small muted">Xem song song bài mẫu 7.5 vs 9.0, ghi âm luyện nói trên máy tính và quy đổi điểm tổng chuẩn Bộ GD&amp;ĐT.</p>
                 </div>
               </div>
-              <span class="small" style="color:var(--emerald-ink);font-weight:600">Vào luyện Viết →</span>
-            </button>
-
-            <button type="button" class="skill-card" data-go="speaking">
-              <div class="stack-3">
-                <div class="row-between">
-                  <span class="skill-icon">${ICONS.mic}</span>
-                  <span class="badge badge-c1">3 Phần • 12 phút máy tính</span>
-                </div>
-                <div>
-                  <h3 style="font-size:1.08rem;margin-bottom:4px">4. Phòng Luyện Nói Mind-Map</h3>
-                  <p class="small muted">Mô phỏng đồng hồ 1 phút chuẩn bị → tự chuyển giờ nói, tình huống 3 giải pháp Part 2, sơ đồ Mind-map Part 3 và thu âm nghe lại.</p>
-                </div>
-              </div>
-              <span class="small" style="color:var(--emerald-ink);font-weight:600">Vào luyện Nói →</span>
-            </button>
-
-            <button type="button" class="skill-card" data-go="vocab">
-              <div class="stack-3">
-                <div class="row-between">
-                  <span class="skill-icon">${ICONS.layers}</span>
-                  <span class="badge badge-c1">40 Cụm nâng bậc</span>
-                </div>
-                <div>
-                  <h3 style="font-size:1.08rem;margin-bottom:4px">5. Bậc Thang Từ Vựng B1→B2→C1</h3>
-                  <p class="small muted">8 chủ đề thi thật, nâng cấp từ câu phổ thông B1 lên cụm học thuật C1 kèm IPA, thẻ lật 3D và trắc nghiệm phản xạ nhanh.</p>
-                </div>
-              </div>
-              <span class="small" style="color:var(--emerald-ink);font-weight:600">Học bậc từ vựng →</span>
-            </button>
-
-            <button type="button" class="skill-card" data-go="score">
-              <div class="stack-3">
-                <div class="row-between">
-                  <span class="skill-icon">${ICONS.calc}</span>
-                  <span class="badge badge-neutral">Chuẩn 729/QĐ-BGDĐT</span>
-                </div>
-                <div>
-                  <h3 style="font-size:1.08rem;margin-bottom:4px">6. Máy Tính Điểm &amp; Quy Đổi Bậc</h3>
-                  <p class="small muted">Quy đổi chính xác số câu đúng Nghe (35), Đọc (40), công thức Viết (T1 + 2×T2)/3 và quy tắc làm tròn 0.25 / 0.75.</p>
-                </div>
-              </div>
-              <span class="small" style="color:var(--emerald-ink);font-weight:600">Tính điểm ngay →</span>
+              <span class="small" style="color:var(--emerald-ink);font-weight:600">Vào xưởng Viết →</span>
             </button>
           </div>
         </div>
       </section>
+    `;
+  }
+
+  /* ========================================================================
+     VIEW 1B: FULL 10-EXAM PRACTICE SUITE (5 B2 + 5 C1 — Chuẩn 729/QĐ-BGDĐT)
+     ======================================================================== */
+  function renderExams() {
+    if (state.exActiveId) {
+      const exam = getExamById(state.exActiveId);
+      if (exam) return renderExamWorkspace(exam);
+      state.exActiveId = null;
+    }
+
+    const activeList = getExamsByLevel(state.exLevel);
+    const isC1 = state.exLevel === 'C1';
+    const b2Count = (window.VSTEP_EXAMS_B2 || []).length;
+    const c1Count = (window.VSTEP_EXAMS_C1 || []).length;
+
+    const criteriaBanner = isC1
+      ? [
+          'Ngưỡng đạt Bậc 5 (C1): Điểm tổng làm tròn từ 8.5 – 10.0 (trung bình thô ≥ 8.25).',
+          'Độ khó phân hóa C1: Nghe hiểu hàm ý/thái độ giảng viên (Part 3); Đọc hiểu suy luận sâu & chèn câu [A–D]; Viết luận phản biện đa tầng không lỗi register.',
+          'Chiến lược Nói C1: Phản biện sắc sảo 2 phương án loại ở Part 2 và trả lời câu hỏi mở rộng Follow-up bằng lập luận xã hội học/kinh tế sắc nét ở Part 3.'
+        ]
+      : [
+          'Ngưỡng đạt Bậc 4 (B2): Điểm tổng làm tròn từ 6.0 – 8.0 (trung bình thô ≥ 5.75).',
+          'Trọng tâm đề cương B2: Nghe chắc thông báo/hội thoại đời sống & học vụ; Đọc đạt 60–75% câu chính xác bằng dẫn chứng rõ ràng; Viết đúng bố cục 4 đoạn không lạc đề.',
+          'Chiến lược Nói B2: Mở rộng câu trả lời theo công thức A-R-E (Trả lời – Lý do – Ví dụ) ở Part 1, nêu đủ 2 ưu điểm + phản biện 2 lựa chọn còn lại ở Part 2 và đi hết 4 nhánh Mind-map Part 3.'
+        ];
+
+    return `
+      <section class="stack-5">
+        <header class="page-header">
+          <span class="kicker">Bộ Đề Luyện Tập Bám Sát Đề Cương Thi 729/QĐ-BGDĐT</span>
+          <h1 class="page-title">Bộ 10 Đề Thực Chiến B2 &amp; C1 Đủ 4 Kỹ Năng</h1>
+          <p class="page-lead">Mỗi bậc gồm <strong>05 đề luyện tập hoàn chỉnh</strong> (Nghe 3 phần · Đọc học thuật tô sáng dẫn chứng · Viết Task 1 &amp; Task 2 · Nói 3 phần Mind-map), chấm điểm tự động và tổng hợp kết quả theo đúng quy tắc làm tròn 0.5 của Bộ GD&amp;ĐT.</p>
+        </header>
+
+        <div class="level-banner-tabs">
+          <button type="button" class="level-tab-card ${!isC1 ? 'active-b2' : ''}" data-exlevel="B2" id="btn-exlevel-b2">
+            <div class="row-between">
+              <span class="badge badge-b2">Bậc 4 • B2 (6.0 – 8.0)</span>
+              <span class="mono small" style="font-weight:700">${b2Count} Đề hoàn chỉnh</span>
+            </div>
+            <h2 class="serif" style="font-size:1.25rem;margin-top:4px">Bộ 5 Đề Luyện Tập Chuẩn B2</h2>
+            <p class="xs muted">B2-01 đến B2-05 • Chủ đề Giáo dục, Sức khỏe, Năng lượng sạch, Nghề nghiệp &amp; Thương mại số.</p>
+          </button>
+
+          <button type="button" class="level-tab-card ${isC1 ? 'active-c1' : ''}" data-exlevel="C1" id="btn-exlevel-c1">
+            <div class="row-between">
+              <span class="badge badge-c1">Bậc 5 • C1 (8.5 – 10.0)</span>
+              <span class="mono small" style="font-weight:700">${c1Count} Đề hoàn chỉnh</span>
+            </div>
+            <h2 class="serif" style="font-size:1.25rem;margin-top:4px">Bộ 5 Đề Luyện Tập Chuẩn C1</h2>
+            <p class="xs muted">C1-01 đến C1-05 • Chủ đề AI &amp; Đạo đức, Kinh tế tuần hoàn, Già hóa dân số, Tuần làm 4 ngày &amp; Di sản đô thị.</p>
+          </button>
+        </div>
+
+        <div class="surface-subtle stack-2">
+          <strong class="small">Tiêu chí bám sát đề cương thi VSTEP ${state.exLevel}:</strong>
+          <ul style="margin:4px 0 0;padding-left:18px" class="stack-2 small muted">
+            ${criteriaBanner.map(c => `<li>${escapeHtml(c)}</li>`).join('')}
+          </ul>
+        </div>
+
+        <div class="grid-2">
+          ${activeList.map(ex => {
+            const st = getExamScoreBundle(ex);
+            const passCut = ex.level === 'C1' ? 8.5 : 6.0;
+            const passed = st.started && st.overall >= passCut;
+            return `
+              <article class="exam-card">
+                <div class="stack-3">
+                  <div class="row-between">
+                    <div class="row-wrap">
+                      <span class="badge ${ex.level === 'C1' ? 'badge-c1' : 'badge-b2'}">${escapeHtml(ex.code)}</span>
+                      <span class="badge badge-neutral">${escapeHtml(ex.themeVi)}</span>
+                    </div>
+                    <span class="mono xs muted">${escapeHtml(ex.targetBand)}</span>
+                  </div>
+
+                  <div>
+                    <h2 class="serif" style="font-size:1.22rem;margin-bottom:6px">${escapeHtml(ex.title)}</h2>
+                    <p class="xs muted">${escapeHtml(ex.syllabusNotesVi[0])}</p>
+                  </div>
+
+                  <div class="exam-skill-pills">
+                    <span class="skill-mini-pill ${st.lAns === st.lTot ? 'done' : ''}">Nghe: ${st.lAns}/${st.lTot}</span>
+                    <span class="skill-mini-pill ${st.rAns === st.rTot ? 'done' : ''}">Đọc: ${st.rAns}/${st.rTot}</span>
+                    <span class="skill-mini-pill ${st.w1Len >= 100 || st.w2Len >= 200 ? 'done' : ''}">Viết: T1 (${st.w1Len}w) · T2 (${st.w2Len}w)</span>
+                    <span class="skill-mini-pill">Nói: 3 Phần</span>
+                  </div>
+                </div>
+
+                <div class="row-between" style="padding-top:10px;border-top:1px solid var(--line-subtle)">
+                  <div class="xs muted">
+                    ${st.started
+                      ? `Điểm ước lượng: <strong class="mono" style="color:var(--ink-1)">${formatScore(st.overall)}/10</strong> ${passed ? '<span class="badge badge-ok">Đạt ' + ex.level + '</span>' : ''}`
+                      : 'Chưa bắt đầu • Đủ 4 kỹ năng chuẩn 729'}
+                  </div>
+                  <button type="button" class="btn ${ex.level === 'C1' ? 'btn-brass' : 'btn-primary'} btn-sm" data-open-exam="${ex.id}">
+                    Mở đề thi →
+                  </button>
+                </div>
+              </article>
+            `;
+          }).join('')}
+        </div>
+      </section>
+    `;
+  }
+
+  function renderExamWorkspace(exam) {
+    const st = getExamScoreBundle(exam);
+    const isC1 = exam.level === 'C1';
+    const passCut = isC1 ? 8.5 : 6.0;
+    const lvlInfo = classifyVstepLevel(st.overall);
+
+    return `
+      <section class="stack-5">
+        <div class="row-between">
+          <button type="button" class="btn btn-secondary btn-sm" id="back-to-exams-btn">← Quay lại Danh sách 10 Đề</button>
+          <div class="row-wrap">
+            <span class="badge ${isC1 ? 'badge-c1' : 'badge-b2'}">${escapeHtml(exam.code)} • ${escapeHtml(exam.targetBand)}</span>
+            <span class="badge badge-neutral">${escapeHtml(exam.themeVi)}</span>
+          </div>
+        </div>
+
+        <div class="surface surface-pad stack-4">
+          <div>
+            <h1 class="serif" style="font-size:clamp(1.38rem,2.6vw,1.85rem)">${escapeHtml(exam.code)}: ${escapeHtml(exam.title)}</h1>
+          </div>
+
+          <div class="exam-scoreboard" id="exam-live-scoreboard">
+            <div class="score-tile">
+              <div class="score-tile-val">${formatScore(st.lScore)}</div>
+              <div class="score-tile-lbl">Nghe (${st.lCor}/${st.lTot})</div>
+            </div>
+            <div class="score-tile">
+              <div class="score-tile-val">${formatScore(st.rScore)}</div>
+              <div class="score-tile-lbl">Đọc (${st.rCor}/${st.rTot})</div>
+            </div>
+            <div class="score-tile">
+              <div class="score-tile-val" id="ex-sb-w">${formatScore(st.wScore)}</div>
+              <div class="score-tile-lbl">Viết (T1+2×T2)/3</div>
+            </div>
+            <div class="score-tile">
+              <div class="score-tile-val" id="ex-sb-s">${formatScore(st.sScore)}</div>
+              <div class="score-tile-lbl">Nói (3 phần)</div>
+            </div>
+            <div class="score-tile total-tile ${isC1 ? 'is-c1' : ''}">
+              <div class="score-tile-val" id="ex-sb-ov">${formatScore(st.overall)}</div>
+              <div class="score-tile-lbl" id="ex-sb-lvl">${st.overall >= passCut ? '✓ Đạt ' + exam.level : escapeHtml(lvlInfo.code)}</div>
+            </div>
+          </div>
+
+          <div class="surface-subtle xs muted">
+            <strong>Tiêu chí đề cương của ${escapeHtml(exam.code)}:</strong>
+            <ul style="margin:6px 0 0;padding-left:18px" class="stack-2">
+              ${exam.syllabusNotesVi.map(n => `<li>${escapeHtml(n)}</li>`).join('')}
+            </ul>
+          </div>
+
+          <div class="pill-strip wrap-md">
+            <button type="button" class="pill-btn ${state.exSkill === 'listening' ? 'active' : ''}" data-exskill="listening">1. Nghe (${st.lAns}/${st.lTot})</button>
+            <button type="button" class="pill-btn ${state.exSkill === 'reading' ? 'active' : ''}" data-exskill="reading">2. Đọc (${st.rAns}/${st.rTot})</button>
+            <button type="button" class="pill-btn ${state.exSkill === 'writing' ? 'active' : ''}" data-exskill="writing">3. Viết (Task 1 &amp; 2)</button>
+            <button type="button" class="pill-btn ${state.exSkill === 'speaking' ? 'active' : ''}" data-exskill="speaking">4. Nói (3 Phần + Mind-Map)</button>
+            <button type="button" class="pill-btn ${state.exSkill === 'summary' ? 'active' : ''}" data-exskill="summary">5. Tổng kết Điểm</button>
+          </div>
+        </div>
+
+        ${state.exSkill === 'listening' ? renderExamListening(exam, st) : ''}
+        ${state.exSkill === 'reading' ? renderExamReading(exam, st) : ''}
+        ${state.exSkill === 'writing' ? renderExamWriting(exam, st) : ''}
+        ${state.exSkill === 'speaking' ? renderExamSpeaking(exam, st) : ''}
+        ${state.exSkill === 'summary' ? renderExamSummary(exam, st) : ''}
+      </section>
+    `;
+  }
+
+  function renderExamListening(exam, st) {
+    const isChecked = !!state.exLChk[exam.id];
+    return `
+      <div class="stack-5">
+        <div class="surface-subtle row-between">
+          <div class="row-wrap">
+            <strong class="small">Tốc độ phát audio:</strong>
+            ${[0.85, 1.0, 1.15].map(r => `
+              <button type="button" class="btn ${state.speechRate === r ? 'btn-primary' : 'btn-secondary'} btn-sm" data-rate="${r}">${r}x</button>
+            `).join('')}
+          </div>
+          <div class="row-wrap">
+            <button type="button" class="btn btn-primary btn-sm" id="ex-check-listen-btn">
+              ${ICONS.check} ${isChecked ? 'Đã chấm ' + st.lCor + '/' + st.lTot + ' câu (' + formatScore(st.lScore) + '/10)' : 'Chấm toàn bộ 12 câu Nghe'}
+            </button>
+            ${isChecked ? `<button type="button" class="btn btn-ghost btn-sm" id="ex-reset-listen-btn">Làm lại phần Nghe</button>` : ''}
+          </div>
+        </div>
+
+        ${exam.listening.map((part, pIdx) => `
+          <div class="surface surface-pad stack-4">
+            <div class="row-between">
+              <span class="badge ${exam.level === 'C1' ? 'badge-c1' : 'badge-b2'}">${escapeHtml(part.partLabel)}</span>
+              <span class="xs muted">Định dạng 729/QĐ-BGDĐT</span>
+            </div>
+
+            ${part.recordings.map((rec, rIdx) => {
+              const showSc = !!state.exLScript[rec.id] || isChecked;
+              const isPlaying = state.playingRecId === rec.id;
+              return `
+                <div class="stack-3" style="${rIdx > 0 ? 'padding-top:16px;border-top:1px solid var(--line-subtle)' : ''}">
+                  <h3 class="serif" style="font-size:1.15rem">${escapeHtml(rec.title)}</h3>
+                  <div class="audio-deck stack-3">
+                    <div class="row-wrap">
+                      <button type="button" class="btn btn-primary btn-sm" data-play-rec="${rec.id}" data-ex-pidx="${pIdx}" data-ex-ridx="${rIdx}">
+                        ${isPlaying ? ICONS.stop + ' Dừng phát audio' : ICONS.volume + ' Phát bài nghe'}
+                      </button>
+                      <button type="button" class="btn btn-secondary btn-sm" data-ex-togglescript="${rec.id}">
+                        ${showSc ? 'Ẩn Transcript' : 'Mở Transcript Song Ngữ'}
+                      </button>
+                    </div>
+                    ${showSc ? `
+                      <div class="surface" style="padding:10px">
+                        <div class="stack-2">
+                          ${rec.lines.map((line, lIdx) => `
+                            <div class="script-line ${isPlaying && state.playingLineIdx === lIdx ? 'speaking' : ''}" data-ex-line="${lIdx}" data-rec-id="${rec.id}" data-ex-pidx="${pIdx}" data-ex-ridx="${rIdx}">
+                              <div><span class="speaker-tag">${escapeHtml(line.speaker)}:</span><span>${escapeHtml(line.en)}</span></div>
+                              <div class="xs muted" style="margin-top:3px">${escapeHtml(line.vi)}</div>
+                            </div>
+                          `).join('')}
+                        </div>
+                      </div>
+                    ` : ''}
+                  </div>
+
+                  <div class="stack-3">
+                    ${rec.questions.map(q => {
+                      const key = exam.id + '_q' + q.qNum;
+                      const picked = state.exLAns[key];
+                      return `
+                        <article class="q-card">
+                          <div class="mono xs muted">QUESTION ${q.qNum} / ${st.lTot}</div>
+                          <div class="q-stem">${escapeHtml(q.stem)}</div>
+                          <div class="choice-list">
+                            ${q.options.map((opt, oIdx) => {
+                              let cls = 'choice-btn';
+                              if (isChecked) {
+                                if (oIdx === q.answer) cls += ' correct';
+                                else if (picked === oIdx) cls += ' wrong';
+                              } else if (picked === oIdx) {
+                                cls += ' selected';
+                              }
+                              return `
+                                <button type="button" class="${cls}" data-exlq="${key}" data-exlopt="${oIdx}">
+                                  <span class="choice-letter">${String.fromCharCode(65 + oIdx)}</span>
+                                  <span>${escapeHtml(opt)}</span>
+                                </button>
+                              `;
+                            }).join('')}
+                          </div>
+                          ${isChecked ? `<div class="explain-box"><strong>Giải thích:</strong> ${escapeHtml(q.explainVi)}</div>` : ''}
+                        </article>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function renderExamReading(exam, st) {
+    const passage = exam.reading;
+    const isChecked = !!state.exRChk[exam.id];
+    return `
+      <div class="reading-workspace">
+        <article class="surface surface-pad passage-sticky">
+          <div class="row-between" style="margin-bottom:12px">
+            <span class="badge ${exam.level === 'C1' ? 'badge-c1' : 'badge-b2'}">${escapeHtml(exam.code)} • Reading (${exam.level})</span>
+            <span class="xs muted mono">~${passage.wordCount} words • ${escapeHtml(passage.topicVi)}</span>
+          </div>
+          <h2 class="serif" style="font-size:1.4rem;margin-bottom:16px;line-height:1.28">${escapeHtml(passage.title)}</h2>
+          <div class="passage-prose">${passage.passageHtml}</div>
+        </article>
+
+        <div class="stack-4">
+          <div class="surface-subtle row-between">
+            <div>
+              <strong>10 câu hỏi Đọc hiểu chuẩn ${exam.level}</strong>
+              <div class="xs muted">${isChecked ? `Kết quả: Đúng ${st.rCor}/10 câu · Quy đổi ${formatScore(st.rScore)}/10` : 'Chọn A, B, C hoặc D rồi bấm Chấm bài để mở dẫn chứng.'}</div>
+            </div>
+            <div class="row-wrap">
+              <button type="button" class="btn btn-primary btn-sm" id="ex-check-read-btn">
+                ${ICONS.check} ${isChecked ? 'Đã chấm Đọc' : 'Chấm 10 câu Đọc'}
+              </button>
+              ${isChecked ? `<button type="button" class="btn btn-ghost btn-sm" id="ex-reset-read-btn">Làm lại</button>` : ''}
+            </div>
+          </div>
+
+          ${passage.questions.map(q => {
+            const picked = state.exRAns[q.id];
+            return `
+              <article class="q-card">
+                <div class="row-between">
+                  <div class="row-wrap">
+                    <span class="mono xs muted">Q${q.qNum} / 10</span>
+                    <span class="badge badge-neutral">${escapeHtml(q.type)}</span>
+                  </div>
+                  ${isChecked ? `
+                    <button type="button" class="btn btn-secondary btn-sm ex-ev-jump" data-ev="${q.evidenceId}">
+                      ${ICONS.spark} Tô sáng dẫn chứng
+                    </button>
+                  ` : ''}
+                </div>
+                <div class="q-stem" style="white-space:pre-line">${escapeHtml(q.stem)}</div>
+                <div class="choice-list">
+                  ${q.options.map((opt, oIdx) => {
+                    let cls = 'choice-btn';
+                    if (isChecked) {
+                      if (oIdx === q.answer) cls += ' correct';
+                      else if (picked === oIdx) cls += ' wrong';
+                    } else if (picked === oIdx) {
+                      cls += ' selected';
+                    }
+                    return `
+                      <button type="button" class="${cls}" data-exrq="${q.id}" data-exropt="${oIdx}">
+                        <span class="choice-letter">${String.fromCharCode(65 + oIdx)}</span>
+                        <span>${escapeHtml(opt)}</span>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+                ${isChecked ? `<div class="explain-box"><strong>Giải thích chi tiết:</strong> ${escapeHtml(q.explainVi)}</div>` : ''}
+              </article>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderExamWriting(exam, st) {
+    const isT1 = state.exWTask === 'task1';
+    const task = isT1 ? exam.writing.task1 : exam.writing.task2;
+    const minWords = isT1 ? 120 : 250;
+    const draftKey = exam.id + '_' + state.exWTask;
+    const draft = state.exWDraft[draftKey] || '';
+    const analysis = analyzeWritingDraft(draft, minWords);
+
+    return `
+      <div class="surface surface-pad stack-5">
+        <div class="row-between">
+          <div class="pill-strip">
+            <button type="button" class="pill-btn ${isT1 ? 'active' : ''}" data-exwtask="task1">Task 1: Thư/Email (1/3 điểm • ${st.w1Len}w)</button>
+            <button type="button" class="pill-btn ${!isT1 ? 'active' : ''}" data-exwtask="task2">Task 2: Bài luận (2/3 điểm • ${st.w2Len}w)</button>
+          </div>
+          <span class="badge ${exam.level === 'C1' ? 'badge-c1' : 'badge-b2'}">${escapeHtml(task.register || task.essayType)}</span>
+        </div>
+
+        <div>
+          <h2 class="serif" style="font-size:1.3rem;margin-bottom:10px">${escapeHtml(task.title)}</h2>
+          <div class="surface-subtle" style="white-space:pre-line;font-family:var(--font-serif);font-size:1.02rem;line-height:1.68">${escapeHtml(task.promptEn)}</div>
+        </div>
+
+        <div class="grid-2">
+          <div class="surface-subtle stack-2">
+            <strong class="small">Dàn ý 4 đoạn chuẩn đề cương:</strong>
+            <ul style="margin:4px 0 0;padding-left:18px" class="stack-2 small muted">
+              ${task.outlineVi.map(o => `<li>${escapeHtml(o)}</li>`).join('')}
+            </ul>
+          </div>
+          <div class="surface-subtle stack-3">
+            <div class="row-between">
+              <strong class="small">Bài mẫu đạt chuẩn ${exam.level} (${countWordsSimple(task.modelEn)} từ)</strong>
+              <button type="button" class="btn btn-secondary btn-sm spk-one" data-txt="${escapeHtml(task.modelEn)}">${ICONS.volume} Nghe bài mẫu</button>
+            </div>
+            <details>
+              <summary class="small" style="cursor:pointer;font-weight:600;color:var(--emerald-ink)">Bấm để mở/ẩn bài mẫu hoàn chỉnh &amp; nhận xét chấm điểm</summary>
+              <div class="model-prose" style="margin-top:12px">${escapeHtml(task.modelEn)}</div>
+              <div class="explain-box"><strong>Nhận xét tiêu chí:</strong> ${escapeHtml(task.rubricVi)}</div>
+            </details>
+          </div>
+        </div>
+
+        <div class="stack-3">
+          <div class="xs muted">Bấm cụm học thuật để chèn nhanh vào bài làm:</div>
+          <div class="row-wrap">
+            ${task.phrases.map(ph => `<button type="button" class="phrase-chip" data-ex-insert="${escapeHtml(ph)}">+ ${escapeHtml(ph)}</button>`).join('')}
+          </div>
+          <textarea id="ex-writing-textarea" class="writing-editor" placeholder="Gõ bài ${isT1 ? 'Task 1 (≥120 từ)' : 'Task 2 (≥250 từ)'} của bạn tại đây...">${escapeHtml(draft)}</textarea>
+          <div class="grid-2">
+            <div id="ex-writing-metrics-host">${renderWritingMetricsHtml(analysis)}</div>
+            <div class="surface-subtle stack-3">
+              <strong class="small">Tự chấm điểm Writing theo 4 tiêu chí (lưu vào bảng điểm đề này):</strong>
+              <div>
+                <label class="xs muted">Điểm Task 1 (1/3): <strong class="mono" id="ex-w1-lbl">${formatScore(st.self.w1)}</strong>/10</label>
+                <input type="range" min="0" max="10" step="0.5" value="${st.self.w1}" data-exself="w1" class="range-slider" />
+              </div>
+              <div>
+                <label class="xs muted">Điểm Task 2 (2/3): <strong class="mono" id="ex-w2-lbl">${formatScore(st.self.w2)}</strong>/10</label>
+                <input type="range" min="0" max="10" step="0.5" value="${st.self.w2}" data-exself="w2" class="range-slider" />
+              </div>
+              <div class="xs muted">Tổng Viết làm tròn: <strong class="mono" id="ex-wtot-lbl">${formatScore(st.wScore)}/10</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderExamSpeaking(exam, st) {
+    const sp = exam.speaking;
+    const phaseLabel = state.sPhase === 'prep'
+      ? 'THỜI GIAN CHUẨN BỊ (1:00)'
+      : state.sPhase === 'speak'
+        ? 'THỜI GIAN TRÌNH BÀY CHÍNH THỨC'
+        : 'MÔ PHỎNG THI NÓI TRÊN MÁY TÍNH';
+
+    return `
+      <div class="stack-4">
+        <div class="timer-banner">
+          <div class="row-wrap">
+            ${ICONS.clock}
+            <div>
+              <div class="xs muted" id="speak-phase-label">${phaseLabel}</div>
+              <div class="timer-clock" id="speak-clock-readout">${formatClock(state.sTimerSec || (state.exSPart === 'part1' ? 180 : 60))}</div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="ex-speak-sim-btn">
+              ${state.sPhase === 'idle'
+                ? (state.exSPart === 'part1' ? 'Bấm giờ 3p Part 1' : 'Bắt đầu: 1p Chuẩn bị → Tự chuyển Giờ nói')
+                : 'Dừng đồng hồ'}
+            </button>
+          </div>
+          <div class="row-wrap">
+            <button type="button" class="btn ${state.sRecording ? 'btn-brass' : 'btn-secondary'} btn-sm" id="mic-record-btn">
+              ${state.sRecording ? (ICONS.stop + ' Dừng ghi âm') : (ICONS.mic + ' Thu âm nghe lại')}
+            </button>
+            ${state.sAudioUrl ? `<audio controls src="${state.sAudioUrl}" style="height:34px;max-width:210px"></audio>` : ''}
+            ${state.sMicMsg ? `<span class="xs muted">${escapeHtml(state.sMicMsg)}</span>` : ''}
+          </div>
+        </div>
+
+        <div class="row-between">
+          <div class="pill-strip">
+            <button type="button" class="pill-btn ${state.exSPart === 'part1' ? 'active' : ''}" data-exspart="part1">Part 1: Giao tiếp xã hội (3p)</button>
+            <button type="button" class="pill-btn ${state.exSPart === 'part2' ? 'active' : ''}" data-exspart="part2">Part 2: Thảo luận giải pháp (4p)</button>
+            <button type="button" class="pill-btn ${state.exSPart === 'part3' ? 'active' : ''}" data-exspart="part3">Part 3: Mind-Map &amp; Follow-up (5p)</button>
+          </div>
+          <div class="surface-subtle" style="padding:8px 14px;min-width:220px">
+            <label class="xs muted">Tự chấm Nói: <strong class="mono" id="ex-sp-lbl">${formatScore(st.self.sp)}</strong>/10</label>
+            <input type="range" min="0" max="10" step="0.5" value="${st.self.sp}" data-exself="sp" class="range-slider" />
+          </div>
+        </div>
+
+        ${state.exSPart === 'part1' ? `
+          <div class="surface surface-pad stack-4">
+            ${sp.part1.map(g => `
+              <div class="stack-3">
+                <h3 class="serif" style="font-size:1.15rem;color:var(--emerald-ink)">${escapeHtml(g.topicEn)}</h3>
+                ${g.questions.map((qObj, idx) => `
+                  <article class="q-card stack-2">
+                    <div class="row-between">
+                      <strong>${idx + 1}. ${escapeHtml(qObj.q)}</strong>
+                      <button type="button" class="btn btn-ghost btn-sm spk-one" data-txt="${escapeHtml(qObj.q)}">${ICONS.volume} Nghe hỏi</button>
+                    </div>
+                    <details>
+                      <summary class="xs" style="cursor:pointer;font-weight:600;color:var(--emerald-ink)">Xem câu trả lời mẫu chuẩn ${exam.level}</summary>
+                      <div class="row-between" style="margin-top:8px">
+                        <p class="small serif" style="font-size:0.96rem">${escapeHtml(qObj.sample)}</p>
+                        <button type="button" class="btn btn-ghost btn-sm spk-one" data-txt="${escapeHtml(qObj.sample)}">${ICONS.volume}</button>
+                      </div>
+                    </details>
+                  </article>
+                `).join('')}
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+
+        ${state.exSPart === 'part2' ? `
+          <div class="surface surface-pad stack-4">
+            <div class="surface-subtle stack-3">
+              <div class="row-between">
+                <strong>Situation (Tình huống đề bài):</strong>
+                <button type="button" class="btn btn-secondary btn-sm spk-one" data-txt="${escapeHtml(sp.part2.situationEn + ' ' + sp.part2.options.map(o => o.label + ': ' + o.text).join('. '))}">${ICONS.volume} Nghe đề</button>
+              </div>
+              <p class="serif" style="font-size:1.05rem">${escapeHtml(sp.part2.situationEn)}</p>
+              <div class="option-trio">
+                ${sp.part2.options.map(o => `
+                  <div class="option-box">
+                    <div class="mono xs" style="color:var(--brass-ink);font-weight:700;margin-bottom:4px">${escapeHtml(o.label)}</div>
+                    <div style="font-weight:600;font-size:0.93rem">${escapeHtml(o.text)}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+            <div class="explain-box">
+              <strong>Khung phản biện gợi ý:</strong>
+              <ul style="margin:6px 0 0;padding-left:18px" class="stack-2">
+                ${sp.part2.frameworkVi.map(f => `<li>${escapeHtml(f)}</li>`).join('')}
+              </ul>
+            </div>
+            <details class="surface-subtle">
+              <summary class="small" style="cursor:pointer;font-weight:600;color:var(--emerald-ink)">Xem bài nói mẫu chuẩn ${exam.level} (kèm phát âm)</summary>
+              <div style="margin-top:12px" class="stack-3">
+                <button type="button" class="btn btn-secondary btn-sm spk-one" data-txt="${escapeHtml(sp.part2.modelSpeech)}">${ICONS.volume} Nghe bài mẫu</button>
+                <div class="model-prose">${escapeHtml(sp.part2.modelSpeech)}</div>
+              </div>
+            </details>
+          </div>
+        ` : ''}
+
+        ${state.exSPart === 'part3' ? `
+          <div class="surface surface-pad stack-4">
+            <div class="mindmap-stage">
+              <div class="mm-node mm-top">${escapeHtml(sp.part3.nodes.top)}</div>
+              <div class="mm-node mm-left">${escapeHtml(sp.part3.nodes.left)}</div>
+              <div class="mm-node center-topic mm-center">Topic:<br/>${escapeHtml(sp.part3.centralTopic)}</div>
+              <div class="mm-node mm-right">${escapeHtml(sp.part3.nodes.right)}</div>
+              <div class="mm-node own-idea mm-bottom">${escapeHtml(sp.part3.nodes.ownIdea)}</div>
+            </div>
+
+            <details class="surface-subtle">
+              <summary class="small" style="cursor:pointer;font-weight:600;color:var(--emerald-ink)">Xem bài thuyết trình mẫu chuẩn ${exam.level} (kèm phát âm)</summary>
+              <div style="margin-top:12px" class="stack-3">
+                <button type="button" class="btn btn-secondary btn-sm spk-one" data-txt="${escapeHtml(sp.part3.modelSpeech)}">${ICONS.volume} Nghe bài mẫu</button>
+                <div class="model-prose">${escapeHtml(sp.part3.modelSpeech)}</div>
+              </div>
+            </details>
+
+            <div class="stack-3">
+              <h3 class="serif" style="font-size:1.15rem">3 Câu hỏi mở rộng (Follow-up Questions)</h3>
+              <div class="grid-3">
+                ${sp.part3.followUps.map((f, idx) => `
+                  <div class="q-card stack-2">
+                    <div class="row-between">
+                      <span class="mono xs muted">FOLLOW-UP ${idx + 1}</span>
+                      <button type="button" class="btn btn-ghost btn-sm spk-one" data-txt="${escapeHtml(f.sample)}">${ICONS.volume}</button>
+                    </div>
+                    <strong class="small" style="display:block">${escapeHtml(f.q)}</strong>
+                    <p class="small muted serif">${escapeHtml(f.sample)}</p>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
+
+  function renderExamSummary(exam, st) {
+    const lvlInfo = classifyVstepLevel(st.overall);
+    const passCut = exam.level === 'C1' ? 8.5 : 6.0;
+    const siblingList = getExamsByLevel(exam.level);
+    const curIdx = siblingList.findIndex(e => e.id === exam.id);
+    const nextExam = curIdx >= 0 && curIdx < siblingList.length - 1 ? siblingList[curIdx + 1] : null;
+
+    return `
+      <div class="score-display-card stack-4" style="max-width:700px;margin:0 auto">
+        <div>
+          <span class="badge ${lvlInfo.badgeClass}">${escapeHtml(lvlInfo.label)}</span>
+          <div class="overall-big ${st.overall >= 8.5 ? 'is-c1' : ''}">${formatScore(st.overall)}</div>
+          <div class="mono small muted">Trung bình cộng thô 4 kỹ năng: <strong>${st.avgRaw.toFixed(3)}</strong> / 10 (Làm tròn 0.5 chuẩn 729/QĐ-BGDĐT)</div>
+        </div>
+
+        <table class="conv-table" style="text-align:left">
+          <thead>
+            <tr><th>Kỹ năng</th><th>Kết quả</th><th>Điểm quy đổi / 10</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>1. Nghe hiểu (Listening)</td><td class="mono">${st.lCor} / ${st.lTot} câu đúng</td><td class="mono" style="font-weight:700">${formatScore(st.lScore)}</td></tr>
+            <tr><td>2. Đọc hiểu (Reading)</td><td class="mono">${st.rCor} / ${st.rTot} câu đúng</td><td class="mono" style="font-weight:700">${formatScore(st.rScore)}</td></tr>
+            <tr><td>3. Viết (Writing)</td><td class="mono">Task 1: ${formatScore(st.self.w1)} · Task 2 (×2): ${formatScore(st.self.w2)}</td><td class="mono" style="font-weight:700">${formatScore(st.wScore)}</td></tr>
+            <tr><td>4. Nói (Speaking)</td><td class="mono">Tự đánh giá 3 phần</td><td class="mono" style="font-weight:700">${formatScore(st.sScore)}</td></tr>
+          </tbody>
+        </table>
+
+        <div class="explain-box" style="text-align:left">
+          ${st.overall >= passCut
+            ? `<strong>Xuất sắc!</strong> Bạn đã đạt mốc chuẩn <strong>${exam.level} (${formatScore(passCut)}+)</strong> cho ${escapeHtml(exam.code)}. Hãy tiếp tục rèn đều các đề còn lại để giữ phong độ ổn định trong phòng thi thật.`
+            : `<strong>Gợi ý cải thiện cho ${escapeHtml(exam.code)}:</strong> Mục tiêu bậc ${exam.level} cần điểm làm tròn tối thiểu <strong>${formatScore(passCut)}</strong> (trung bình thô ≥ ${exam.level === 'C1' ? '8.25' : '5.75'}). Hãy mở lại phần giải thích bẫy Nghe và tô sáng dẫn chứng Đọc để rút kinh nghiệm ngay.`}
+        </div>
+
+        <div class="row-between">
+          <button type="button" class="btn btn-secondary" id="back-to-exams-btn-2">← Danh sách Bộ 10 Đề</button>
+          ${nextExam ? `<button type="button" class="btn btn-primary" data-open-exam="${nextExam.id}">Làm tiếp ${escapeHtml(nextExam.code)} →</button>` : ''}
+        </div>
+      </div>
     `;
   }
 
@@ -1286,8 +1981,20 @@
   }
 
   /* ========================================================================
-     VIEW 6: LEXICAL UPGRADE LADDER B1 -> B2 -> C1 (40 Items)
+     VIEW 6: LEXICAL UPGRADE LADDER B1 -> B2 -> C1 (100 Items • 10 Topic Groups)
      ======================================================================== */
+  function getVocabGroupsMeta() {
+    if (Array.isArray(window.VSTEP_VOCAB_GROUPS) && window.VSTEP_VOCAB_GROUPS.length) {
+      return window.VSTEP_VOCAB_GROUPS;
+    }
+    return Array.from(new Set(window.VSTEP_VOCAB.map(v => v.topic))).map(name => ({
+      name,
+      short: name,
+      tag: 'VSTEP',
+      descVi: ''
+    }));
+  }
+
   function getFilteredVocab() {
     const q = (state.vSearch || '').trim().toLowerCase();
     return window.VSTEP_VOCAB.filter(it => {
@@ -1296,7 +2003,7 @@
       if (state.vFilter === 'mastered' && !isM) return false;
       if (state.vFilter === 'unmastered' && isM) return false;
       if (q) {
-        const hay = (it.b1 + ' ' + it.b2 + ' ' + it.c1 + ' ' + it.meaningVi + ' ' + it.topic).toLowerCase();
+        const hay = (it.b1 + ' ' + it.b2 + ' ' + it.c1 + ' ' + it.meaningVi + ' ' + it.topic + ' ' + it.exampleEn + ' ' + it.exampleVi).toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -1304,7 +2011,11 @@
   }
 
   function startVocabQuiz() {
-    const pool = [...window.VSTEP_VOCAB].sort(() => Math.random() - 0.5).slice(0, 10);
+    const scoped = state.vTopic === 'ALL'
+      ? window.VSTEP_VOCAB
+      : window.VSTEP_VOCAB.filter(v => v.topic === state.vTopic);
+    const source = scoped.length >= 4 ? scoped : window.VSTEP_VOCAB;
+    const pool = [...source].sort(() => Math.random() - 0.5).slice(0, Math.min(10, source.length));
     const questions = pool.map(target => {
       const distractors = [...window.VSTEP_VOCAB]
         .filter(x => x.id !== target.id)
@@ -1317,11 +2028,11 @@
         picked: null
       };
     });
-    state.vQuiz = { idx: 0, score: 0, questions };
+    state.vQuiz = { idx: 0, score: 0, topicLabel: state.vTopic === 'ALL' ? 'Tất cả 100 cụm' : state.vTopic, questions };
   }
 
   function renderVocab() {
-    const topics = ['ALL', ...Array.from(new Set(window.VSTEP_VOCAB.map(v => v.topic)))];
+    const groups = getVocabGroupsMeta();
     const items = getFilteredVocab();
 
     return `
@@ -1329,21 +2040,49 @@
         <header class="page-header">
           <div class="row-between">
             <div>
-              <span class="kicker">Phương pháp Nâng Bậc Trực Tiếp • 8 Chủ Đề Thi Thật</span>
-              <h1 class="page-title">40 Bậc Thang Từ Vựng &amp; Cấu Trúc B1 → B2 → C1</h1>
+              <span class="kicker">Phương pháp Nâng Bậc Trực Tiếp • ${groups.length} Nhóm Chủ Đề Chuẩn Thi Thật</span>
+              <h1 class="page-title">${window.VSTEP_VOCAB.length} Bậc Thang Từ Vựng &amp; Cấu Trúc B1 → B2 → C1</h1>
             </div>
             <div class="surface-subtle" style="padding:10px 16px;text-align:right">
-              <div class="xs faint">Tiến độ ghi nhớ</div>
+              <div class="xs faint">Tiến độ ghi nhớ toàn kho</div>
               <div class="mono" style="font-weight:700;color:var(--emerald-ink)">Đã thuộc ${state.vMastered.length} / ${window.VSTEP_VOCAB.length} cụm</div>
             </div>
           </div>
-          <p class="page-lead">Thay vì học từ rời rạc, hãy nhìn thẳng vào cách nâng một ý quen thuộc từ mức <strong>B1 phổ thông</strong> lên <strong>B2 chuẩn mực (6.5–7.5)</strong> và <strong>C1 học thuật sắc sảo (8.5–9.5)</strong> để đưa ngay vào bài Viết &amp; Nói.</p>
+          <p class="page-lead">Trọn bộ <strong>100 cụm từ vựng &amp; cấu trúc học thuật</strong> được phân loại gọn gàng vào <strong>10 nhóm chủ đề thi VSTEP</strong> (mỗi nhóm 10 cụm). Chạm vào bất kỳ nhóm chủ đề nào để lọc nhanh, hoặc tìm trực tiếp theo nghĩa tiếng Việt, từ khóa tiếng Anh.</p>
         </header>
+
+        <div class="surface surface-pad stack-3">
+          <div class="row-between">
+            <strong class="small">Danh mục ${groups.length} Nhóm Chủ Đề (Bấm để lọc nhanh)</strong>
+            <button type="button" class="btn ${state.vTopic === 'ALL' ? 'btn-primary' : 'btn-secondary'} btn-sm" data-vtopic-pick="ALL">
+              Tất cả (${window.VSTEP_VOCAB.length} cụm)
+            </button>
+          </div>
+          <div class="topic-dir-grid">
+            ${groups.map((g, gIdx) => {
+              const gItems = window.VSTEP_VOCAB.filter(v => v.topic === g.name);
+              const gMast = gItems.filter(v => state.vMastered.includes(v.id)).length;
+              const isAct = state.vTopic === g.name;
+              return `
+                <button type="button" class="topic-dir-card ${isAct ? 'active' : ''}" data-vtopic-pick="${escapeHtml(g.name)}">
+                  <div>
+                    <div class="mono" style="font-size:0.68rem;color:var(--brass-ink);font-weight:700">NHÓM ${String(gIdx + 1).padStart(2, '0')} · ${escapeHtml(g.tag)}</div>
+                    <div class="topic-dir-title" style="margin-top:3px">${escapeHtml(g.name)}</div>
+                  </div>
+                  <div class="topic-dir-meta">
+                    <span class="mono">${gItems.length} cụm</span>
+                    <span class="mono" style="${gMast === gItems.length && gItems.length ? 'color:var(--ok);font-weight:700' : ''}">✓ ${gMast}/${gItems.length}</span>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
 
         <div class="row-between">
           <div class="pill-strip">
-            <button type="button" class="pill-btn ${state.vMode === 'ladder' ? 'active' : ''}" data-vmode="ladder">Danh sách Bậc thang</button>
-            <button type="button" class="pill-btn ${state.vMode === 'flashcard' ? 'active' : ''}" data-vmode="flashcard">Thẻ lật 3D (Flashcards)</button>
+            <button type="button" class="pill-btn ${state.vMode === 'ladder' ? 'active' : ''}" data-vmode="ladder">Danh sách Bậc thang (${items.length})</button>
+            <button type="button" class="pill-btn ${state.vMode === 'flashcard' ? 'active' : ''}" data-vmode="flashcard">Thẻ lật 3D (${items.length})</button>
             <button type="button" class="pill-btn ${state.vMode === 'quiz' ? 'active' : ''}" data-vmode="quiz">Trắc nghiệm Nâng Bậc</button>
           </div>
 
@@ -1361,75 +2100,113 @@
         </div>
 
         ${state.vMode !== 'quiz' ? `
-          <div class="grid-2">
-            <input type="search" id="vocab-search-input" class="field-input" placeholder="Tìm theo nghĩa tiếng Việt hoặc cụm tiếng Anh..." value="${escapeHtml(state.vSearch)}" />
-            <select id="vocab-topic-select" class="field-select">
-              ${topics.map(t => `<option value="${escapeHtml(t)}" ${state.vTopic === t ? 'selected' : ''}>${t === 'ALL' ? 'Tất cả 8 chủ đề trọng tâm (' + window.VSTEP_VOCAB.length + ')' : escapeHtml(t)}</option>`).join('')}
-            </select>
+          <div class="row-between" style="gap:10px">
+            <div style="flex:1;min-width:240px;display:flex;gap:8px">
+              <input type="search" id="vocab-search-input" class="field-input" placeholder="Tìm nhanh trong 100 cụm (nghĩa Việt, B1, B2, C1, ví dụ)..." value="${escapeHtml(state.vSearch)}" />
+              ${state.vSearch ? `<button type="button" class="btn btn-secondary btn-sm" id="clear-vsearch-btn">Xóa lọc</button>` : ''}
+            </div>
+            <div class="row-wrap">
+              <select id="vocab-topic-select" class="field-select" style="width:auto;min-width:220px">
+                <option value="ALL" ${state.vTopic === 'ALL' ? 'selected' : ''}>Tất cả 10 chủ đề (${window.VSTEP_VOCAB.length})</option>
+                ${groups.map((g, i) => `<option value="${escapeHtml(g.name)}" ${state.vTopic === g.name ? 'selected' : ''}>${String(i + 1).padStart(2, '0')}. ${escapeHtml(g.name)} (10)</option>`).join('')}
+              </select>
+            </div>
           </div>
         ` : ''}
 
-        ${state.vMode === 'ladder' ? renderVocabLadderGrid(items) : ''}
+        ${state.vMode === 'ladder' ? renderVocabLadderGrid(items, groups) : ''}
         ${state.vMode === 'flashcard' ? renderVocabFlashcard(items) : ''}
         ${state.vMode === 'quiz' ? renderVocabQuiz() : ''}
       </section>
     `;
   }
 
-  function renderVocabLadderGrid(items) {
-    if (!items.length) {
-      return `<div class="surface surface-pad" style="text-align:center"><p class="muted">Không tìm thấy cụm từ nào khớp với bộ lọc hiện tại.</p></div>`;
-    }
+  function renderSingleVocabCard(it) {
+    const isM = state.vMastered.includes(it.id);
     return `
-      <div class="grid-2">
-        ${items.map(it => {
-          const isM = state.vMastered.includes(it.id);
+      <article class="ladder-card ${isM ? 'mastered' : ''}">
+        <div class="stack-3">
+          <div class="row-between">
+            <div class="row-wrap">
+              <span class="mono xs muted">#${String(it.id).padStart(3, '0')}</span>
+              <span class="badge badge-neutral">${escapeHtml(it.topic)}</span>
+            </div>
+            <button type="button" class="icon-btn spk-one" data-txt="${escapeHtml(it.c1)}" title="Nghe phát âm cụm C1">${ICONS.volume}</button>
+          </div>
+
+          <div>
+            <h2 style="font-size:1.05rem;margin-bottom:4px">${escapeHtml(it.meaningVi)}</h2>
+            <div class="mono xs muted">${escapeHtml(it.ipa)}</div>
+          </div>
+
+          <div class="ladder-steps">
+            <div class="ladder-tier">
+              <span class="tier-tag tier-b1">B1</span>
+              <span class="muted" style="text-decoration:line-through">${escapeHtml(it.b1)}</span>
+            </div>
+            <div class="ladder-tier">
+              <span class="tier-tag tier-b2">B2</span>
+              <span style="font-weight:600;color:var(--emerald-ink)">${escapeHtml(it.b2)}</span>
+            </div>
+            <div class="ladder-tier">
+              <span class="tier-tag tier-c1">C1</span>
+              <span class="serif" style="font-weight:700;font-size:1.02rem;color:var(--brass-ink)">${escapeHtml(it.c1)}</span>
+            </div>
+          </div>
+
+          <div class="surface-subtle small stack-2">
+            <div class="serif" style="font-size:0.96rem;color:var(--ink-1)">“${escapeHtml(it.exampleEn)}”</div>
+            <div class="xs muted">${escapeHtml(it.exampleVi)}</div>
+          </div>
+
+          <div class="xs muted"><strong>Ứng dụng phòng thi:</strong> ${escapeHtml(it.noteVi)}</div>
+        </div>
+
+        <div class="row-between" style="padding-top:8px;border-top:1px solid var(--line-subtle)">
+          <button type="button" class="btn btn-ghost btn-sm spk-one" data-txt="${escapeHtml(it.exampleEn)}">${ICONS.volume} Nghe câu ví dụ</button>
+          <button type="button" class="btn ${isM ? 'btn-primary' : 'btn-secondary'} btn-sm" data-vmaster="${it.id}">
+            ${ICONS.check} ${isM ? 'Đã thuộc' : 'Đánh dấu thuộc'}
+          </button>
+        </div>
+      </article>
+    `;
+  }
+
+  function renderVocabLadderGrid(items, groups) {
+    if (!items.length) {
+      return `
+        <div class="surface surface-pad stack-3" style="text-align:center">
+          <p class="muted">Không tìm thấy cụm từ nào khớp với bộ lọc hiện tại.</p>
+          <div><button type="button" class="btn btn-secondary btn-sm" id="reset-vfilter-btn">Xem lại tất cả 100 cụm từ</button></div>
+        </div>
+      `;
+    }
+
+    // Group cleanly by the 10 topic categories so browsing is effortless
+    const orderedGroups = groups.map((g, idx) => ({
+      idx: idx + 1,
+      meta: g,
+      list: items.filter(it => it.topic === g.name)
+    })).filter(g => g.list.length > 0);
+
+    return `
+      <div class="stack-6">
+        ${orderedGroups.map(g => {
+          const masteredInGroup = g.list.filter(it => state.vMastered.includes(it.id)).length;
           return `
-            <article class="ladder-card ${isM ? 'mastered' : ''}">
-              <div class="stack-3">
-                <div class="row-between">
-                  <div class="row-wrap">
-                    <span class="mono xs muted">#${String(it.id).padStart(2, '0')}</span>
-                    <span class="badge badge-neutral">${escapeHtml(it.topic)}</span>
-                  </div>
-                  <button type="button" class="icon-btn spk-one" data-txt="${escapeHtml(it.c1)}" title="Nghe phát âm cụm C1">${ICONS.volume}</button>
-                </div>
-
+            <section class="stack-4">
+              <div class="topic-group-header">
                 <div>
-                  <h2 style="font-size:1.05rem;margin-bottom:4px">${escapeHtml(it.meaningVi)}</h2>
-                  <div class="mono xs muted">${escapeHtml(it.ipa)}</div>
+                  <div class="topic-group-index">NHÓM ${String(g.idx).padStart(2, '0')} • ${escapeHtml(g.meta.tag)}</div>
+                  <h2 class="serif" style="font-size:1.32rem;margin-top:2px">${escapeHtml(g.meta.name)}</h2>
+                  ${g.meta.descVi ? `<p class="xs muted" style="margin-top:3px">${escapeHtml(g.meta.descVi)}</p>` : ''}
                 </div>
-
-                <div class="ladder-steps">
-                  <div class="ladder-tier">
-                    <span class="tier-tag tier-b1">B1</span>
-                    <span class="muted" style="text-decoration:line-through">${escapeHtml(it.b1)}</span>
-                  </div>
-                  <div class="ladder-tier">
-                    <span class="tier-tag tier-b2">B2</span>
-                    <span style="font-weight:600;color:var(--emerald-ink)">${escapeHtml(it.b2)}</span>
-                  </div>
-                  <div class="ladder-tier">
-                    <span class="tier-tag tier-c1">C1</span>
-                    <span class="serif" style="font-weight:700;font-size:1.02rem;color:var(--brass-ink)">${escapeHtml(it.c1)}</span>
-                  </div>
-                </div>
-
-                <div class="surface-subtle small stack-2">
-                  <div class="serif" style="font-size:0.96rem;color:var(--ink-1)">“${escapeHtml(it.exampleEn)}”</div>
-                  <div class="xs muted">${escapeHtml(it.exampleVi)}</div>
-                </div>
-
-                <div class="xs muted"><strong>Ứng dụng phòng thi:</strong> ${escapeHtml(it.noteVi)}</div>
+                <span class="badge badge-b2 mono">${g.list.length} cụm · Đã thuộc ${masteredInGroup}/${g.list.length}</span>
               </div>
-
-              <div class="row-between" style="padding-top:8px;border-top:1px solid var(--line-subtle)">
-                <button type="button" class="btn btn-ghost btn-sm spk-one" data-txt="${escapeHtml(it.exampleEn)}">${ICONS.volume} Nghe câu ví dụ</button>
-                <button type="button" class="btn ${isM ? 'btn-primary' : 'btn-secondary'} btn-sm" data-vmaster="${it.id}">
-                  ${ICONS.check} ${isM ? 'Đã thuộc' : 'Đánh dấu thuộc'}
-                </button>
+              <div class="grid-2">
+                ${g.list.map(renderSingleVocabCard).join('')}
               </div>
-            </article>
+            </section>
           `;
         }).join('')}
       </div>
@@ -1740,6 +2517,7 @@
     if (!root) return;
 
     if (state.tab === 'roadmap') root.innerHTML = renderRoadmap();
+    else if (state.tab === 'exams') root.innerHTML = renderExams();
     else if (state.tab === 'listening') root.innerHTML = renderListening();
     else if (state.tab === 'reading') root.innerHTML = renderReading();
     else if (state.tab === 'writing') root.innerHTML = renderWriting();
@@ -1749,6 +2527,8 @@
 
     if (state.tab === 'reading' && state.rActiveEv) {
       highlightEvidenceInDOM(state.rActiveEv, false);
+    } else if (state.tab === 'exams' && state.exSkill === 'reading' && state.exActiveEv) {
+      highlightEvidenceInDOM(state.exActiveEv, false);
     }
   }
 
@@ -1809,21 +2589,21 @@
     }, 1000);
   }
 
-  function toggleSpeakingSimulation() {
+  function toggleSpeakingSimulation(customPart) {
     if (state.sPhase !== 'idle') {
       clearTimers();
       state.sTimerSec = 0;
       render();
       return;
     }
-    const list = window.VSTEP_SPEAKING[state.sPart];
-    const item = list[state.sIdx];
-    if (state.sPart === 'part1') {
+    const partKey = customPart || state.sPart;
+    const speakDur = partKey === 'part3' ? 240 : 180;
+    if (partKey === 'part1') {
       state.sPhase = 'speak';
       state.sTimerSec = 180;
     } else {
       state.sPhase = 'prep';
-      state.sTimerSec = item.prepSeconds || 60;
+      state.sTimerSec = 60;
     }
     render();
 
@@ -1834,7 +2614,7 @@
         if (el) el.textContent = formatClock(state.sTimerSec);
       } else if (state.sPhase === 'prep') {
         state.sPhase = 'speak';
-        state.sTimerSec = item.speakSeconds || 180;
+        state.sTimerSec = speakDur;
         const lbl = document.getElementById('speak-phase-label');
         const el = document.getElementById('speak-clock-readout');
         if (lbl) lbl.textContent = 'HẾT 1 PHÚT CHUẨN BỊ — BẮT ĐẦU TRÌNH BÀY!';
@@ -1901,6 +2681,7 @@
     document.querySelectorAll('.target-opt').forEach(btn => {
       btn.addEventListener('click', () => {
         state.target = btn.getAttribute('data-target');
+        state.exLevel = state.target;
         persist();
         applyHeaderState();
         render();
@@ -1908,12 +2689,24 @@
     });
 
     document.querySelectorAll('[data-tab]').forEach(btn => {
-      btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+      btn.addEventListener('click', () => {
+        const t = btn.getAttribute('data-tab');
+        if (t === 'exams') state.exActiveId = null;
+        switchTab(t);
+      });
     });
 
     const root = document.getElementById('app-root');
 
     root.addEventListener('click', (e) => {
+      const goExLvl = e.target.closest('[data-go-exam-lvl]');
+      if (goExLvl) {
+        state.exLevel = goExLvl.getAttribute('data-go-exam-lvl');
+        state.exActiveId = null;
+        switchTab('exams');
+        return;
+      }
+
       const goBtn = e.target.closest('[data-go]');
       if (goBtn) {
         switchTab(goBtn.getAttribute('data-go'));
@@ -1968,6 +2761,16 @@
 
       const scriptLine = e.target.closest('.script-line');
       if (scriptLine) {
+        if (scriptLine.hasAttribute('data-ex-line')) {
+          const exam = getExamById(state.exActiveId);
+          if (exam) {
+            const pIdx = Number(scriptLine.getAttribute('data-ex-pidx'));
+            const rIdx = Number(scriptLine.getAttribute('data-ex-ridx'));
+            const rec = exam.listening[pIdx] && exam.listening[pIdx].recordings[rIdx];
+            if (rec) speakRecording(rec, Number(scriptLine.getAttribute('data-ex-line')));
+          }
+          return;
+        }
         const part = window.VSTEP_LISTENING.find(p => p.id === state.lPartId);
         const rec = part.recordings[state.lRecIdx];
         speakRecording(rec, Number(scriptLine.getAttribute('data-line-idx')));
@@ -2268,6 +3071,211 @@
         return;
       }
 
+      // 10 Practice Exams handlers
+      const exLevelBtn = e.target.closest('[data-exlevel]');
+      if (exLevelBtn) {
+        state.exLevel = exLevelBtn.getAttribute('data-exlevel');
+        state.exActiveId = null;
+        render();
+        return;
+      }
+
+      const openExamBtn = e.target.closest('[data-open-exam]');
+      if (openExamBtn) {
+        stopSpeech(true);
+        clearTimers();
+        stopMicRecording();
+        state.exActiveId = openExamBtn.getAttribute('data-open-exam');
+        state.exSkill = 'listening';
+        state.exActiveEv = null;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        render();
+        return;
+      }
+
+      if (e.target.closest('#back-to-exams-btn') || e.target.closest('#back-to-exams-btn-2')) {
+        stopSpeech(true);
+        clearTimers();
+        stopMicRecording();
+        state.exActiveId = null;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        render();
+        return;
+      }
+
+      const exSkillBtn = e.target.closest('[data-exskill]');
+      if (exSkillBtn) {
+        stopSpeech(true);
+        clearTimers();
+        state.exSkill = exSkillBtn.getAttribute('data-exskill');
+        state.exActiveEv = null;
+        render();
+        return;
+      }
+
+      const playRecBtn = e.target.closest('[data-play-rec]');
+      if (playRecBtn) {
+        const exam = getExamById(state.exActiveId);
+        if (exam) {
+          const pIdx = Number(playRecBtn.getAttribute('data-ex-pidx'));
+          const rIdx = Number(playRecBtn.getAttribute('data-ex-ridx'));
+          const rec = exam.listening[pIdx] && exam.listening[pIdx].recordings[rIdx];
+          if (rec) speakRecording(rec);
+        }
+        return;
+      }
+
+      const exTogSc = e.target.closest('[data-ex-togglescript]');
+      if (exTogSc) {
+        const rid = exTogSc.getAttribute('data-ex-togglescript');
+        state.exLScript[rid] = !state.exLScript[rid];
+        render();
+        return;
+      }
+
+      const exLChoice = e.target.closest('[data-exlq]');
+      if (exLChoice) {
+        const exam = getExamById(state.exActiveId);
+        if (!exam || state.exLChk[exam.id]) return;
+        const key = exLChoice.getAttribute('data-exlq');
+        state.exLAns[key] = Number(exLChoice.getAttribute('data-exlopt'));
+        persist();
+        render();
+        return;
+      }
+
+      if (e.target.closest('#ex-check-listen-btn')) {
+        const exam = getExamById(state.exActiveId);
+        if (exam) {
+          state.exLChk[exam.id] = true;
+          persist();
+          render();
+        }
+        return;
+      }
+
+      if (e.target.closest('#ex-reset-listen-btn')) {
+        const exam = getExamById(state.exActiveId);
+        if (exam) {
+          delete state.exLChk[exam.id];
+          exam.listening.flatMap(p => p.recordings.flatMap(r => r.questions)).forEach(q => {
+            delete state.exLAns[exam.id + '_q' + q.qNum];
+          });
+          persist();
+          render();
+        }
+        return;
+      }
+
+      const exRChoice = e.target.closest('[data-exrq]');
+      if (exRChoice) {
+        const exam = getExamById(state.exActiveId);
+        if (!exam || state.exRChk[exam.id]) return;
+        const qId = exRChoice.getAttribute('data-exrq');
+        state.exRAns[qId] = Number(exRChoice.getAttribute('data-exropt'));
+        persist();
+        render();
+        return;
+      }
+
+      if (e.target.closest('#ex-check-read-btn')) {
+        const exam = getExamById(state.exActiveId);
+        if (exam) {
+          state.exRChk[exam.id] = true;
+          persist();
+          render();
+        }
+        return;
+      }
+
+      if (e.target.closest('#ex-reset-read-btn')) {
+        const exam = getExamById(state.exActiveId);
+        if (exam) {
+          delete state.exRChk[exam.id];
+          exam.reading.questions.forEach(q => delete state.exRAns[q.id]);
+          state.exActiveEv = null;
+          persist();
+          render();
+        }
+        return;
+      }
+
+      const exEvJump = e.target.closest('.ex-ev-jump');
+      if (exEvJump) {
+        const evId = exEvJump.getAttribute('data-ev');
+        state.exActiveEv = evId;
+        highlightEvidenceInDOM(evId, true);
+        return;
+      }
+
+      const exWTaskBtn = e.target.closest('[data-exwtask]');
+      if (exWTaskBtn) {
+        state.exWTask = exWTaskBtn.getAttribute('data-exwtask');
+        render();
+        return;
+      }
+
+      const exInsBtn = e.target.closest('[data-ex-insert]');
+      if (exInsBtn) {
+        const exam = getExamById(state.exActiveId);
+        const phrase = exInsBtn.getAttribute('data-ex-insert');
+        const ta = document.getElementById('ex-writing-textarea');
+        if (exam && ta) {
+          const minW = state.exWTask === 'task1' ? 120 : 250;
+          const start = ta.selectionStart || ta.value.length;
+          const end = ta.selectionEnd || ta.value.length;
+          const prefix = start > 0 && !/\s$/.test(ta.value.slice(0, start)) ? ' ' : '';
+          ta.value = ta.value.slice(0, start) + prefix + phrase + ' ' + ta.value.slice(end);
+          state.exWDraft[exam.id + '_' + state.exWTask] = ta.value;
+          persist();
+          const host = document.getElementById('ex-writing-metrics-host');
+          if (host) host.innerHTML = renderWritingMetricsHtml(analyzeWritingDraft(ta.value, minW));
+          ta.focus();
+        }
+        return;
+      }
+
+      const exSPartBtn = e.target.closest('[data-exspart]');
+      if (exSPartBtn) {
+        clearTimers();
+        state.exSPart = exSPartBtn.getAttribute('data-exspart');
+        state.sTimerSec = 0;
+        render();
+        return;
+      }
+
+      if (e.target.closest('#ex-speak-sim-btn')) {
+        toggleSpeakingSimulation(state.exSPart);
+        return;
+      }
+
+      // Vocab 10-topic directory & filter resets
+      const vTopicPick = e.target.closest('[data-vtopic-pick]');
+      if (vTopicPick) {
+        state.vTopic = vTopicPick.getAttribute('data-vtopic-pick');
+        state.vCardIdx = 0;
+        state.vFlipped = false;
+        if (state.vMode === 'quiz') startVocabQuiz();
+        render();
+        return;
+      }
+
+      if (e.target.closest('#clear-vsearch-btn')) {
+        state.vSearch = '';
+        state.vCardIdx = 0;
+        render();
+        return;
+      }
+
+      if (e.target.closest('#reset-vfilter-btn')) {
+        state.vSearch = '';
+        state.vTopic = 'ALL';
+        state.vFilter = 'all';
+        state.vCardIdx = 0;
+        render();
+        return;
+      }
+
       // Score calculator table toggle
       if (e.target.closest('#toggle-conv-table-btn')) {
         state.calc.showTable = !state.calc.showTable;
@@ -2284,6 +3292,43 @@
         const metricsHost = document.getElementById('writing-live-metrics');
         if (metricsHost) {
           metricsHost.outerHTML = renderWritingMetricsHtml(analyzeWritingDraft(e.target.value, item.minWords));
+        }
+        return;
+      }
+
+      if (e.target.id === 'ex-writing-textarea') {
+        const exam = getExamById(state.exActiveId);
+        if (exam) {
+          const minW = state.exWTask === 'task1' ? 120 : 250;
+          state.exWDraft[exam.id + '_' + state.exWTask] = e.target.value;
+          persist();
+          const host = document.getElementById('ex-writing-metrics-host');
+          if (host) host.innerHTML = renderWritingMetricsHtml(analyzeWritingDraft(e.target.value, minW));
+        }
+        return;
+      }
+
+      const exSelfKey = e.target.getAttribute('data-exself');
+      if (exSelfKey) {
+        const exam = getExamById(state.exActiveId);
+        if (exam) {
+          const cur = getExamSelfDefault(exam);
+          cur[exSelfKey] = Number(e.target.value);
+          cur.touched = true;
+          state.exSelf[exam.id] = cur;
+          persist();
+          const st = getExamScoreBundle(exam);
+          const passCut = exam.level === 'C1' ? 8.5 : 6.0;
+          const lvlInfo = classifyVstepLevel(st.overall);
+          const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+          setT('ex-w1-lbl', formatScore(st.self.w1));
+          setT('ex-w2-lbl', formatScore(st.self.w2));
+          setT('ex-wtot-lbl', formatScore(st.wScore) + '/10');
+          setT('ex-sp-lbl', formatScore(st.self.sp));
+          setT('ex-sb-w', formatScore(st.wScore));
+          setT('ex-sb-s', formatScore(st.sScore));
+          setT('ex-sb-ov', formatScore(st.overall));
+          setT('ex-sb-lvl', st.overall >= passCut ? '✓ Đạt ' + exam.level : lvlInfo.code);
         }
         return;
       }
@@ -2343,6 +3388,7 @@
       if (e.target.id === 'vocab-topic-select') {
         state.vTopic = e.target.value;
         state.vCardIdx = 0;
+        if (state.vMode === 'quiz') startVocabQuiz();
         render();
         return;
       }

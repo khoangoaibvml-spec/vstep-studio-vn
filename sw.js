@@ -1,13 +1,18 @@
-const CACHE_NAME = 'vstep-atelier-v2';
+const CACHE_NAME = 'vstep-atelier-v3';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './data-vocab.js',
+  './data-vocab-ext.js',
   './data-listening.js',
   './data-reading.js',
   './data-writing.js',
   './data-speaking.js',
+  './data-exams-b2-1.js',
+  './data-exams-b2-2.js',
+  './data-exams-c1-1.js',
+  './data-exams-c1-2.js',
   './app.js',
   './manifest.json',
   './favicon.png',
