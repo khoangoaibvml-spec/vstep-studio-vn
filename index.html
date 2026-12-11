@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>VSTEP Atelier — Ôn Thi VSTEP B2–C1 Tinh Gọn, Chuẩn Định Dạng 729/QĐ-BGDĐT</title>
+  <meta name="description" content="Ứng dụng ôn luyện chứng chỉ tiếng Anh VSTEP Bậc 4–5 (B2–C1) sang trọng, dễ hiểu, bám sát 100% cấu trúc đề thi Bộ GD&ĐT: Nghe 35 câu, Đọc 40 câu, Viết B2/C1, Nói Mind-map & Tính điểm chuẩn." />
+  <meta name="theme-color" content="#114B3E" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="favicon.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="VSTEP B2-C1" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header" id="site-header">
+    <div class="header-inner">
+      <button type="button" class="brand-btn" id="brand-home-btn" aria-label="Về trang Lộ trình VSTEP Atelier">
+        <span class="brand-mark"><img src="icon-192.png" alt="VSTEP Atelier Logo" /></span>
+        <span>
+          <span class="brand-title">VSTEP Atelier</span>
+          <span class="brand-sub">Bậc 4 (B2) · Bậc 5 (C1)</span>
+        </span>
+      </button>
+
+      <nav class="desktop-nav" id="desktop-nav" aria-label="Điều hướng chính">
+        <button type="button" class="nav-item active" id="dnav-roadmap" data-tab="roadmap">Lộ trình</button>
+        <button type="button" class="nav-item" id="dnav-listening" data-tab="listening">Nghe (35)</button>
+        <button type="button" class="nav-item" id="dnav-reading" data-tab="reading">Đọc (40)</button>
+        <button type="button" class="nav-item" id="dnav-writing" data-tab="writing">Viết B2–C1</button>
+        <button type="button" class="nav-item" id="dnav-speaking" data-tab="speaking">Nói 3 Phần</button>
+        <button type="button" class="nav-item" id="dnav-vocab" data-tab="vocab">Bậc từ vựng</button>
+        <button type="button" class="nav-item" id="dnav-score" data-tab="score">Tính điểm</button>
+      </nav>
+
+      <div class="header-actions">
+        <div class="target-switch" role="group" aria-label="Chọn mục tiêu chứng chỉ">
+          <button type="button" class="target-opt active" id="target-b2-btn" data-target="B2">B2 · 6.0+</button>
+          <button type="button" class="target-opt" id="target-c1-btn" data-target="C1">C1 · 8.5+</button>
+        </div>
+        <button type="button" class="icon-btn" id="theme-toggle-btn" aria-label="Đổi giao diện Sáng / Tối" title="Đổi chế độ Sáng / Tối"></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" id="app-root" aria-live="polite"></main>
+
+  <nav class="mobile-nav" id="mobile-nav" aria-label="Điều hướng di động">
+    <button type="button" class="m-nav-btn active" id="mnav-roadmap" data-tab="roadmap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Lộ trình</span>
+    </button>
+    <button type="button" class="m-nav-btn" id="mnav-listening" data-tab="listening">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+      <span>Nghe</span>
+    </button>
+    <button type="button" class="m-nav-btn" id="mnav-reading" data-tab="reading">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      <span>Đọc</span>
+    </button>
+    <button type="button" class="m-nav-btn" id="mnav-writing" data-tab="writing">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      <span>Viết</span>
+    </button>
+    <button type="button" class="m-nav-btn" id="mnav-speaking" data-tab="speaking">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+      <span>Nói</span>
+    </button>
+    <button type="button" class="m-nav-btn" id="mnav-vocab" data-tab="vocab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+      <span>Từ vựng</span>
+    </button>
+    <button type="button" class="m-nav-btn" id="mnav-score" data-tab="score">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="10" y2="10"/><line x1="14" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="10" y2="14"/><line x1="14" y1="14" x2="16" y2="14"/><line x1="8" y1="18" x2="16" y2="18"/></svg>
+      <span>Điểm</span>
+    </button>
+  </nav>
+
+  <script src="data-vocab.js"></script>
+  <script src="data-listening.js"></script>
+  <script src="data-reading.js"></script>
+  <script src="data-writing.js"></script>
+  <script src="data-speaking.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
